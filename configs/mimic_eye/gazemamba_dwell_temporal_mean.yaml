@@ -1,0 +1,5 @@
+base: gazemamba_dwell.yaml
+output_dir: outputs/gazemamba_dwell_temporal_mean
+data:
+  gaze_mode: dwell_temporal_mean
+

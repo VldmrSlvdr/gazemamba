@@ -1,0 +1,5 @@
+base: gazemamba_dwell.yaml
+output_dir: outputs/vmamba_image_only
+model:
+  routing: image
+
