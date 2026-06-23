@@ -9,8 +9,6 @@ env/
 *.egg-info/
 build/
 dist/
-
-# Data, checkpoints, and experiment outputs should stay outside the release repo.
 data/
 pretrained/
 outputs/
@@ -19,4 +17,3 @@ wandb/
 *.pth
 *.pt
 *.ckpt
-
