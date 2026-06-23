@@ -28,12 +28,16 @@ def batch_to_device(batch: dict[str, Any], device: torch.device) -> tuple[torch.
 
 def run_epoch(model, loader, criterion, optimizer, device, use_gaze: bool, train: bool) -> dict[str, float]:
     model.train(train)
-    losses: list[float] = []
+    if train and optimizer is None:
+        raise ValueError("optimizer is required when train=True")
+    total_loss = 0.0
+    total_samples = 0
     all_targets: list[np.ndarray] = []
     all_probs: list[np.ndarray] = []
     iterator = tqdm(loader, desc="train" if train else "eval", leave=False)
     for batch in iterator:
         images, targets, gaze = batch_to_device(batch, device)
+        batch_size = int(targets.size(0))
         with torch.set_grad_enabled(train):
             logits = model(images, gaze if use_gaze else None)
             loss = criterion(logits, targets)
@@ -41,13 +45,15 @@ def run_epoch(model, loader, criterion, optimizer, device, use_gaze: bool, train
                 optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 optimizer.step()
-        losses.append(float(loss.detach().cpu()))
+        total_loss += float(loss.detach().cpu()) * batch_size
+        total_samples += batch_size
         all_targets.append(targets.detach().cpu().numpy())
         all_probs.append(torch.softmax(logits.detach(), dim=1).cpu().numpy())
     targets_np = np.concatenate(all_targets)
     probs_np = np.concatenate(all_probs)
     metrics = multiclass_metrics(targets_np, probs_np)
-    metrics["loss"] = float(np.mean(losses))
+    metrics["loss"] = total_loss / max(total_samples, 1)
+    metrics["num_samples"] = float(total_samples)
     return metrics
 
 
@@ -92,4 +98,3 @@ def train_model(cfg, model, loaders, output_dir: str | Path) -> dict[str, Any]:
     with (output_dir / "summary.json").open("w", encoding="utf-8") as handle:
         json.dump(summary, handle, indent=2)
     return summary
-
